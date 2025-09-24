@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Balearics Crackdown — Reading Quiz (12 MCQs)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --good: #16a34a;
+      --bad: #b91c1c;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: var(--bg); color: var(--text);
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    h1 { margin: 0 0 6px 0; font-size: 28px; }
+    .subtitle { color: var(--muted); margin: 0 0 18px 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    button, .btn {
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      background: var(--card);
+      transition: transform 0.03s ease, background 0.2s ease;
+      font-weight: 600;
+    }
+    button:hover { background: #f1f5f9; }
+    button:active { transform: translateY(1px); }
+    .primary {
+      background: var(--accent); border-color: var(--accent); color: white;
+    }
+    .primary:hover { filter: brightness(0.95); }
+    .question {
+      border-top: 1px dashed var(--border);
+      padding-top: 16px; margin-top: 16px;
+    }
+    .q-title { font-weight: 700; margin-bottom: 8px; }
+    .choices { display: grid; gap: 8px; }
+    .choice {
+      display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff;
+    }
+    .choice input { margin-top: 4px; }
+    .feedback { margin-top: 8px; font-weight: 700; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .explain { color: var(--muted); margin-top: 4px; }
+    .footer {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border); margin-top: 18px; padding-top: 16px;
+    }
+    .score { font-weight: 800; }
+    .small { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Balearics Crackdown — Reading Quiz</h1>
+      <p class="subtitle">12 multiple-choice questions • One correct answer per question • Level: B2</p>
+
+      <div class="controls">
+        <button id="shuffleBtn" aria-label="Shuffle question order">🔀 Shuffle</button>
+        <button id="resetBtn" aria-label="Reset all answers">↩︎ Reset</button>
+        <button id="checkAllBtn" class="primary" aria-label="Check all answers">✓ Check all</button>
+        <button id="exportBtn" aria-label="Export results as PNG/TXT">🖼️ Export Results</button>
+      </div>
+
+      <div id="quiz"></div>
+
+      <div class="footer">
+        <div class="score" id="score">Score: – / 12</div>
+        <div class="small">Tip: Answers are shuffled per question. Export creates a PNG “screenshot” and a TXT summary.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Data (correct index refers to the position inside 'choices' BEFORE any shuffling) ----------
+    const originalData = [
+      {
+        q: "Why did many local residents in the Balearics become frustrated with party tourism?",
+        choices: [
+          "Because it caused noise, violence, and rising rents.",
+          "Because tourists ignored cultural attractions and only went to the beach.",
+          "Because the seasonal influx made local shops depend too heavily on tourism."
+        ],
+        correct: 0,
+        explain: "Residents reported persistent noise, fights, and housing pressure linked to party tourism."
+      },
+      {
+        q: "What happened to rents in Palma and other parts of the Balearics over the past decade?",
+        choices: [
+          "They more than doubled, while salaries hardly rose.",
+          "They fell slightly because of an oversupply of holiday apartments.",
+          "They stayed stable, but taxes on housing increased."
+        ],
+        correct: 0,
+        explain: "Average rents rose sharply; affordability worsened compared to stagnant wages."
+      },
+      {
+        q: "What measure limited alcohol consumption in all-inclusive hotels?",
+        choices: [
+          "Guests could only order drinks during mealtimes.",
+          "Guests were restricted to six alcoholic drinks per day.",
+          "Guests needed a special wristband to buy more than three drinks."
+        ],
+        correct: 1,
+        explain: "All-inclusive hotels were limited to six alcoholic drinks per guest per day."
+      },
+      {
+        q: "What was one unique feature of the crackdown regarding fines?",
+        choices: [
+          "Fines could be forwarded to consulates to hold tourists accountable.",
+          "Fines had to be settled through the hotels before departure.",
+          "Fines were paid at local police stations and partly refunded on return."
+        ],
+        correct: 0,
+        explain: "Local police were authorised to forward fine notices to consulates."
+      },
+      {
+        q: "According to Marga Prohens, why was change necessary?",
+        choices: [
+          "Because the number of tourists was out of proportion to the local population.",
+          "Because tourists increasingly avoided the Balearics for cheaper destinations.",
+          "Because climate change threatened the islands’ image as a holiday resort."
+        ],
+        correct: 0,
+        explain: "Prohens cited the imbalance between visitors and residents; a shift to sustainable tourism was needed."
+      },
+      {
+        q: "How much did serious incidents decrease in Magaluf since 2018?",
+        choices: [
+          "Around 90%, showing the impact of longer-term measures.",
+          "Around 60%, although figures varied depending on the season.",
+          "Around 20%, mostly due to higher hotel security rather than the new law."
+        ],
+        correct: 0,
+        explain: "Reported serious incidents fell by roughly 90% in Magaluf over the longer term."
+      },
+      {
+        q: "What positive outcome did many residents notice after the crackdown?",
+        choices: [
+          "They could sleep better as nights were calmer.",
+          "They benefited from lower grocery prices in tourist zones.",
+          "They found more job opportunities in hotels and restaurants."
+        ],
+        correct: 0,
+        explain: "Quieter nights were widely noted as a direct quality-of-life improvement."
+      },
+      {
+        q: "What problem remained with enforcing the new rules?",
+        choices: [
+          "Not all towns applied the rules with the same strictness.",
+          "Many tourists simply moved their parties onto the beaches.",
+          "The police focused more on traffic checks than on nightlife control."
+        ],
+        correct: 0,
+        explain: "Enforcement was uneven across municipalities; some areas were stricter than others."
+      },
+      {
+        q: "How did nightlife businesses react to the measures?",
+        choices: [
+          "They argued the restrictions cut visitor numbers and threatened jobs.",
+          "They welcomed the rules as a way to attract wealthier tourists.",
+          "They demanded subsidies to redesign bars into family-friendly venues."
+        ],
+        correct: 0,
+        explain: "Small bars and night shops warned of reduced footfall and job risks."
+      },
+      {
+        q: "Why did protesters in Palma in July 2024 take to the streets?",
+        choices: [
+          "To call for action on unaffordable housing and quality-of-life issues.",
+          "To oppose higher tourist taxes and hotel surcharges.",
+          "To demand stricter immigration rules for seasonal workers."
+        ],
+        correct: 0,
+        explain: "Protesters focused on housing shortages and overall quality of life."
+      },
+      {
+        q: "What do critics fear about limiting cheap alcohol?",
+        choices: [
+          "That party tourism could shift into illegal or unregulated venues.",
+          "That tourists would choose competing resorts in Portugal or Greece.",
+          "That tourists would spend less money in restaurants and cafés."
+        ],
+        correct: 0,
+        explain: "A displacement effect into unregulated spaces was a key concern."
+      },
+      {
+        q: "What is the ultimate goal of the Balearics’ crackdown?",
+        choices: [
+          "To preserve tourism by making it fair and sustainable in the long run.",
+          "To reduce tourism numbers to levels last seen in the 1980s.",
+          "To replace mass tourism with a focus solely on local agriculture."
+        ],
+        correct: 0,
+        explain: "The aim is to save the visitor economy by making it sustainable for residents and guests."
+      }
+    ];
+
+    // State will track per-question choice order, correct index after shuffle, and selections
+    let state = [];
+
+    const quizEl = document.getElementById("quiz");
+    const scoreEl = document.getElementById("score");
+    const resetBtn = document.getElementById("resetBtn");
+    const checkAllBtn = document.getElementById("checkAllBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const exportBtn = document.getElementById("exportBtn");
+
+    // Utility: Fisher-Yates shuffle that returns a new array and the mapping
+    function shuffledIndices(n) {
+      const arr = Array.from({ length: n }, (_, i) => i);
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function renderQuiz(data) {
+      // Initialize state with per-question choice shuffles
+      state = data.map((item, idx) => {
+        const order = shuffledIndices(item.choices.length);
+        const newCorrect = order.indexOf(item.correct); // where did the correct choice end up?
+        return {
+          order,               // e.g., [2,0,1]
+          correct: newCorrect, // integer 0..2
+          selection: null,     // user's selected index in rendered order
+          feedback: "",        // message
+          explained: false     // whether explanation is shown
+        };
+      });
+
+      quizEl.innerHTML = "";
+      data.forEach((item, idx) => {
+        const qId = `q${idx}`;
+        const qWrap = document.createElement("section");
+        qWrap.className = "question";
+        qWrap.innerHTML = `
+          <div class="q-title">${idx + 1}. ${item.q}</div>
+          <div class="choices" role="radiogroup" aria-labelledby="${qId}-label"></div>
+          <div class="feedback" id="${qId}-fb" aria-live="polite"></div>
+          <div class="explain" id="${qId}-ex" hidden></div>
+          <div style="margin-top:8px;">
+            <button class="btn" data-action="check" data-q="${idx}">Check</button>
+            <button class="btn" data-action="clear" data-q="${idx}">Clear</button>
+          </div>
+        `;
+
+        const choicesEl = qWrap.querySelector(".choices");
+        const order = state[idx].order;
+
+        order.forEach((origIdx, cidx) => {
+          const choice = document.createElement("label");
+          choice.className = "choice";
+          const name = `q-${idx}`;
+          const id = `q-${idx}-c-${cidx}`;
+          choice.innerHTML = `
+            <input type="radio" name="${name}" id="${id}" value="${cidx}" />
+            <div><span>${String.fromCharCode(97 + cidx)})</span> ${item.choices[origIdx]}</div>
+          `;
+          choicesEl.appendChild(choice);
+        });
+
+        quizEl.appendChild(qWrap);
+      });
+      updateScore();
+    }
+
+    function getSelection(qIdx) {
+      const radios = document.querySelectorAll(`input[name="q-${qIdx}"]`);
+      let sel = null;
+      radios.forEach(r => { if (r.checked) sel = parseInt(r.value, 10); });
+      state[qIdx].selection = sel;
+      return sel;
+    }
+
+    function clearSelection(qIdx) {
+      const radios = document.querySelectorAll(`input[name="q-${qIdx}"]`);
+      radios.forEach(r => { r.checked = false; });
+      const fb = document.getElementById(`q${qIdx}-fb`);
+      const ex = document.getElementById(`q${qIdx}-ex`);
+      if (fb) fb.textContent = "";
+      if (ex) { ex.textContent = ""; ex.hidden = true; }
+      state[qIdx].selection = null;
+      state[qIdx].feedback = "";
+      state[qIdx].explained = false;
+      updateScore();
+    }
+
+    function checkOne(qIdx) {
+      const sel = getSelection(qIdx);
+      const fb = document.getElementById(`q${qIdx}-fb`);
+      const ex = document.getElementById(`q${qIdx}-ex`);
+      if (sel === null) {
+        fb.textContent = "Please select an option.";
+        fb.className = "feedback bad";
+        if (ex) ex.hidden = true;
+        state[qIdx].feedback = "Please select an option.";
+        return false;
+      }
+      const ok = sel === state[qIdx].correct;
+      fb.textContent = ok ? "Correct" : "Try again";
+      fb.className = "feedback " + (ok ? "good" : "bad");
+      if (ex) {
+        ex.textContent = originalData[qIdx].explain || "";
+        ex.hidden = ok ? false : true; // show explanation only when correct
+      }
+      state[qIdx].feedback = fb.textContent;
+      state[qIdx].explained = ok;
+      updateScore();
+      return ok;
+    }
+
+    function updateScore() {
+      let correct = 0;
+      state.forEach((s, idx) => {
+        if (s.selection !== null && s.selection === s.correct) correct++;
+      });
+      scoreEl.textContent = `Score: ${correct} / ${originalData.length}`;
+    }
+
+    quizEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const action = btn.getAttribute("data-action");
+      const qIdx = parseInt(btn.getAttribute("data-q"), 10);
+      if (Number.isNaN(qIdx)) return;
+      if (action === "check") checkOne(qIdx);
+      if (action === "clear") clearSelection(qIdx);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      renderQuiz(originalData);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    checkAllBtn.addEventListener("click", () => {
+      let correct = 0;
+      originalData.forEach((_, idx) => { if (checkOne(idx)) correct++; });
+      scoreEl.textContent = `Score: ${correct} / ${originalData.length}`;
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      // Shuffle question order, but keep their internal choice shuffle too
+      const pairs = originalData.map((q, i) => ({ q, i }));
+      // Fisher-Yates
+      for (let i = pairs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+      }
+      // Rebuild DOM in new order, re-shuffling choices again for variety
+      const reordered = pairs.map(p => originalData[p.i]);
+      renderQuiz(reordered);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // ---------- Export: generate a PNG "screenshot" (via <canvas>) and TXT summary ----------
+    function exportResults() {
+      // Build logical summary first
+      let correctCount = 0;
+      const lines = [];
+      const now = new Date();
+      const header = `Balearics Crackdown — Reading Quiz | ${now.toLocaleString()}`;
+      lines.push(header);
+      lines.push("-".repeat(header.length));
+
+      originalData.forEach((item, idx) => {
+        const s = state[idx];
+        const letters = ["a", "b", "c"];
+        const correctLetter = letters[s.correct];
+        const chosenLetter = s.selection === null ? "-" : letters[s.selection];
+        const isCorrect = s.selection !== null && s.selection === s.correct;
+        if (isCorrect) correctCount++;
+
+        // Map displayed choices back to text
+        const shownChoices = s.order.map((origIdx) => item.choices[origIdx]);
+        const chosenText = s.selection === null ? "(no selection)" : shownChoices[s.selection];
+        const correctText = shownChoices[s.correct];
+
+        lines.push(
+          `${idx + 1}. ${item.q}\n   chosen: ${chosenLetter}) ${chosenText}\n   correct: ${correctLetter}) ${correctText}\n   result: ${isCorrect ? "✔ correct" : "✘ incorrect"}`
+        );
+      });
+      lines.push("");
+      lines.push(`Total Score: ${correctCount} / ${originalData.length}`);
+
+      // Create TXT download as fallback
+      const txtBlob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const txtUrl = URL.createObjectURL(txtBlob);
+      const aTxt = document.createElement("a");
+      aTxt.href = txtUrl;
+      aTxt.download = `quiz_results_${now.toISOString().replace(/[:.]/g,"-")}.txt`;
+      // Defer click so PNG creation can also run; but we will prompt TXT as well
+      setTimeout(() => aTxt.click(), 300);
+
+      // Create PNG using Canvas (simple, text-only "screenshot")
+      // Estimate canvas height by line count
+      const padding = 20;
+      const lineHeight = 22;
+      const maxWidth = 1200;
+      const contentWidth = maxWidth - padding*2;
+
+      // Split long lines for canvas to avoid overflow
+      function wrapLines(ctx, text) {
+        const words = text.split(" ");
+        const lines = [];
+        let cur = "";
+        words.forEach(w => {
+          const test = cur ? cur + " " + w : w;
+          const width = ctx.measureText(test).width;
+          if (width > contentWidth) {
+            if (cur) lines.push(cur);
+            cur = w;
+          } else {
+            cur = test;
+          }
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      // Prepare a canvas, measure wrapped lines
+      const cvs = document.createElement("canvas");
+      const ctx = cvs.getContext("2d");
+      ctx.font = "16px system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial";
+      const allWrapped = [];
+      lines.forEach(line => {
+        const wl = wrapLines(ctx, line);
+        allWrapped.push(...wl, ""); // add a blank line between
+      });
+      const height = padding*2 + allWrapped.length * lineHeight + 10;
+      cvs.width = maxWidth;
+      cvs.height = height;
+
+      // Draw background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cvs.width, cvs.height);
+      // Header bar
+      ctx.fillStyle = "#2563eb";
+      ctx.fillRect(0, 0, cvs.width, 40);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 18px system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial";
+      ctx.fillText("Balearics Crackdown — Reading Quiz: Results", padding, 26);
+
+      // Body text
+      ctx.font = "16px system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial";
+      ctx.fillStyle = "#0f172a";
+      let y = 60;
+      allWrapped.forEach(line => {
+        ctx.fillText(line, padding, y);
+        y += lineHeight;
+      });
+
+      // Download PNG
+      cvs.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `quiz_results_${now.toISOString().replace(/[:.]/g,"-")}.png`
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          URL.revokeObjectURL(txtUrl);
+        }, 1500);
+      });
+    }
+
+    exportBtn.addEventListener("click", () => {
+      // Encourage checking all before export, but allow export anytime
+      exportResults();
+    });
+
+    // Initial render (with per-question choice shuffles)
+    renderQuiz(originalData);
+  </script>
+</body>
+</html>
